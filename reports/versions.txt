@@ -1,4 +1,4 @@
-# 版本快照 2026-12-31T08:53:31+08:00
+# 版本快照 2026-12-31T09:23:07+08:00
 
 ## 基础环境
 kernel: 6.18.21-android17-5-g805aa6adea19-abogki576585092-4k  arch: aarch64
@@ -51,3 +51,12 @@ upx: upx 4.2.2
 yara: 4.5.0
 patchelf: patchelf 0.18.0
 binwalk: Binwalk v2.3.3
+
+## REA 对齐
+rea-agents: 7.2.0
+tshark: TShark (Wireshark) 4.2.2 (Git v4.2.2 packaged as 4.2.2-1.1build3).
+capinfos: Capinfos (Wireshark) 4.2.2 (Git v4.2.2 packaged as 4.2.2-1.1build3).
+unblob: 26.6.4
+wabt: 1.0.42
+sigrok-cli: sigrok-cli 0.7.2
+rea doctor(dsh): healthy: true

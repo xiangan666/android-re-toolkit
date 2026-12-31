@@ -102,26 +102,42 @@ ghidraHeadless /tmp/proj app -import lib/arm64-v8a/libnative.so
 rizin -A lib/arm64-v8a/libnative.so
 ```
 
-## 4. 目录结构
+## 4. REA 对齐
+
+本机已安装并体检 [REA 7.2.0](https://rea.tools/zh-CN/)（`rea-agents`，288 个 MCP 工具），
+本工具链与其对齐：
+
+- **修复的缺陷**：`/root/.dsh/cordis.patch.yml` 注册漂移 → `rea setup --yes --client dsh`，
+  现在 `rea doctor --client dsh --skill` 为 `healthy: true`。
+- **补齐的 REA 外部依赖**：tshark/capinfos 4.2.2、unblob 26.6.4（独立 venv）、wabt 1.0.42（arm64 官方包）、
+  sigrok-cli 0.7.2；`REA_WABT_BIN_DIRECTORY` 已持久化，DSH 注册已注入
+  `REA_UNBLOB_COMMAND` / `REA_WABT_BIN_DIRECTORY`。
+- **共存策略**：REA 引擎副本在 `/root/tools/`（ghidra/jadx-mcp/kuna/rizin/frida），
+  补充工具走 `/usr/local/bin` 共享，互不覆盖。
+- 详细体检与端到端验证见 [docs/rea-alignment.md](docs/rea-alignment.md)。
+
+## 5. 目录结构
 
 ```
 android-re-toolkit/
-├── install.sh              # 一键复现安装（幂等）
+├── install.sh              # 一键复现安装（幂等，含 REA 对齐段）
 ├── scripts/
-│   └── collect-versions.sh # 采集版本快照
+│   └── collect-versions.sh # 采集版本快照（含 rea doctor 结论）
 ├── reports/
 │   └── versions.txt        # 本机实测版本
 ├── docs/
-│   └── environment-report.md
+│   ├── environment-report.md
+│   └── rea-alignment.md
 └── README.md
 ```
 
-## 5. 已知限制
+## 6. 已知限制
 
 - **无已连接设备**：`adb devices` 为空，动态工具链已就绪但未做真机联调；接上设备即可直接用。
-- **Ghidra headless 反编译**：导入/分析成功，容器内 `DecompilerCallConventionAnalyzer` 会报一次
-  `Unable to create decompiler`，属已知 headless 反编译器初始化告警，GUI 与脚本反编译正常。
+- **Ghidra headless 反编译**：裸 `analyzeHeadless` 在容器中会报一次
+  `Unable to create decompiler`；REA 桥下的 Ghidra provider 反编译正常（实测通过）。
 - **binwalk 2.3.3**：官方 v3.1.0 仅提供源码（需 Rust 工具链），本机沿用 apt 稳定版。
 - **keystone-engine**：`pip check` 会提示 `not supported on this platform`，但 import 与汇编实测正常
   （aarch64 从源码构建）。
+- **REA 的 Hopper/IDA**：Hopper 无 arm64 Linux 版；IDA 为商业工具未配置，均为可选引擎。
 - 商业工具（IDA Pro、JEB Pro、Binary Ninja）未纳入本工具链，本套完全免费/开源。

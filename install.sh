@@ -135,6 +135,44 @@ for c in rizin rz-bin rz-asm rz-diff rz-find rz-hash rz-sign rz-ar rz-ax rz-gg r
 exec $RDIR/bin/$c \"\$@\""
 done
 
-# ---------- 5. 自检 ----------
+# ---------- 5. REA 对齐（REA 7.2.0 外部依赖与注册） ----------
+log "REA 外部依赖：tshark / sigrok-cli / unblob 26.6.4 / wabt 1.0.42"
+apt-get install -y -qq tshark sigrok-cli >/dev/null 2>&1 || true
+# REA 只接受 Unblob 26.6.x，装进独立 venv，避免污染主环境
+if [ ! -x "$PREFIX/unblob-26.6/bin/unblob" ]; then
+  python3 -m venv "$PREFIX/unblob-26.6"
+  "$PREFIX/unblob-26.6/bin/pip" install -q "unblob==26.6.4"
+fi
+ln -sf "$PREFIX/unblob-26.6/bin/unblob" "$BIN/unblob"
+if [ ! -d "$PREFIX/wabt/bin" ]; then
+  dl "https://github.com/WebAssembly/wabt/releases/download/1.0.42/wabt-1.0.42-linux-arm64.tar.gz" "$DL/wabt.tar.gz"
+  mkdir -p "$PREFIX/wabt"; tar -xzf "$DL/wabt.tar.gz" -C "$PREFIX/wabt" --strip-components=1
+fi
+for b in "$PREFIX/wabt/bin"/*; do [ -x "$b" ] && ln -sf "$b" "$BIN/$(basename "$b")"; done
+
+log "REA（rea-agents 最新版）与其 DSH 注册"
+if ! have rea; then npm install -g rea-agents@latest >/dev/null 2>&1 || true; fi
+if have rea; then
+  rea setup --dry-run --yes --client dsh >/dev/null 2>&1 || true
+  rea setup --yes --client dsh >/dev/null 2>&1 || true
+  rea config --set "REA_WABT_BIN_DIRECTORY=$PREFIX/wabt/bin" >/dev/null 2>&1 || true
+  # 给 DSH 的 rea-mcp 注册注入 unblob/wabt 环境变量（setup 会保留已有 env 覆盖）
+  python3 - "$PREFIX" <<'PY' 2>/dev/null || true
+import sys, yaml
+prefix = sys.argv[1]
+p = "/root/.dsh/cordis.patch.yml"
+try:
+    data = yaml.safe_load(open(p))
+    cfg = data[0]["insert"][0]["config"]
+    cfg.setdefault("env", {})
+    cfg["env"]["REA_UNBLOB_COMMAND"] = f"{prefix}/unblob-26.6/bin/unblob"
+    cfg["env"]["REA_WABT_BIN_DIRECTORY"] = f"{prefix}/wabt/bin"
+    yaml.safe_dump(data, open(p, "w"), allow_unicode=True, sort_keys=False)
+except Exception as e:
+    print("patch cordis.patch.yml failed:", e)
+PY
+fi
+
+# ---------- 6. 自检 ----------
 log "安装完成，运行版本采集"
 bash "$(dirname "$0")/scripts/collect-versions.sh" || true
