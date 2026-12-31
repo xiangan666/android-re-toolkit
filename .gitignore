@@ -1,0 +1,6 @@
+*.zip
+*.jar
+*.xz
+*.tar.gz
+/tmp/
+.venv/
